@@ -83,22 +83,26 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check outbound links resolve
+        shell: bash
         run: |
           npx next start -p 3000 &
           npx wait-on -t 60000 http://127.0.0.1:3000
           urls=$(for p in "" projects certifications learn ai-lab; do
-            curl -s "http://127.0.0.1:3000/$p"
-          done | grep -oE 'https://[^"<> ]+' | sed 's/&amp;/\&/g' | sort -u)
-          echo "$urls" | wc -l | xargs echo "unique outbound links:"
+            curl --fail --silent --show-error "http://127.0.0.1:3000/$p" || exit 1
+          done | python3 scripts/extract-outbound-links.py)
+          test -n "$urls"
+          printf '%s\n' "$urls" | wc -l | xargs echo "unique outbound links:"
           bad=0
-          for u in $urls; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 \
-                   -H 'User-Agent: Mozilla/5.0' "$u" || echo 000)
+          while IFS= read -r url; do
+            if ! code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 \
+                        -H 'User-Agent: Mozilla/5.0' "$url"); then
+              code=000
+            fi
             # 403/429 are bot walls (Cloudflare, Udemy, LinkedIn), not dead links.
             case "$code" in
               2*|3*|403|429) ;;
-              *) echo "  ✗ $code  $u"; bad=$((bad+1)) ;;
+              *) echo "  ✗ $code  $url"; bad=$((bad+1)) ;;
             esac
-          done
+          done <<< "$urls"
           echo "unreachable: $bad"
           exit $bad
