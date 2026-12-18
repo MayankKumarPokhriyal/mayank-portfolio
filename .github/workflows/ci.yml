@@ -1,0 +1,108 @@
+name: CI
+
+# Quality gates only. Vercel deploys via its own Git integration — this
+# workflow deliberately holds no deploy credentials.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+        env:
+          # Raises the GitHub API limit for the build-time repo stats fetch.
+          # lib/github.ts degrades gracefully without it, so this is not required
+          # for the build to pass — it just avoids throttling on busy days.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check every page renders without JavaScript
+        # The site's core promise is that content is real HTML. This catches a
+        # regression where content drifts into a client-only component.
+        run: |
+          npx next start -p 3000 &
+          npx wait-on -t 60000 http://127.0.0.1:3000
+          fail=0
+          for path in "" projects certifications learn ai-lab; do
+            bytes=$(curl -s "http://127.0.0.1:3000/$path" | sed 's/<[^>]*>//g' | tr -s '[:space:]' ' ' | wc -c)
+            printf '  /%-16s %s chars of text\n' "$path" "$bytes"
+            if [ "$bytes" -lt 1200 ]; then
+              echo "    ✗ too little text — content may have moved into a client-only path"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  links:
+    name: Verify credential and project links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Outbound links rot, but a dead third-party link should not block a merge.
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check outbound links resolve
+        shell: bash
+        run: |
+          npx next start -p 3000 &
+          npx wait-on -t 60000 http://127.0.0.1:3000
+          urls=$(for p in "" projects certifications learn ai-lab; do
+            curl --fail --silent --show-error "http://127.0.0.1:3000/$p" || exit 1
+          done | python3 scripts/extract-outbound-links.py)
+          test -n "$urls"
+          printf '%s\n' "$urls" | wc -l | xargs echo "unique outbound links:"
+          bad=0
+          while IFS= read -r url; do
+            if ! code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 \
+                        -H 'User-Agent: Mozilla/5.0' "$url"); then
+              code=000
+            fi
+            # 403/429 are bot walls (Cloudflare, Udemy, LinkedIn), not dead links.
+            case "$code" in
+              2*|3*|403|429) ;;
+              *) echo "  ✗ $code  $url"; bad=$((bad+1)) ;;
+            esac
+          done <<< "$urls"
+          echo "unreachable: $bad"
+          exit $bad
