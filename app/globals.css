@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens.
+ *
+ * The site is dark-only by intent: the landing page is a WebGL journey and a
+ * light theme would fight the scene rather than complement it. Colours are
+ * OKLCH so the accent stays perceptually even across lightness steps.
+ */
+@theme {
+  /* Surfaces — near-black with a cool cast, not pure #000 */
+  --color-void: oklch(11% 0.012 260);
+  --color-surface: oklch(14% 0.014 260);
+  --color-raised: oklch(18% 0.016 260);
+  --color-line: oklch(28% 0.018 260);
+  --color-line-strong: oklch(38% 0.02 260);
+
+  /* Text — 'dim' still clears WCAG AA on --color-surface.
+     Note: no colour may be named `base`/`xs`/`sm`/`lg` — Tailwind resolves
+     `text-*` against both the colour and font-size namespaces, so a colour
+     called `base` silently hijacks the `text-base` size utility. */
+  --color-ink: oklch(97% 0.004 260);
+  --color-ink-soft: oklch(80% 0.012 260);
+  --color-ink-dim: oklch(66% 0.014 260);
+
+  /* Signal accents */
+  --color-signal: oklch(78% 0.17 195);
+  --color-signal-deep: oklch(58% 0.14 195);
+  --color-ember: oklch(74% 0.16 55);
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', monospace;
+
+  /* Fluid type scale */
+  --text-2xs: clamp(0.6875rem, 0.66rem + 0.14vw, 0.75rem);
+  --text-xs: clamp(0.75rem, 0.72rem + 0.16vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.84rem + 0.18vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  --text-lg: clamp(1.125rem, 1.05rem + 0.38vw, 1.375rem);
+  --text-xl: clamp(1.375rem, 1.2rem + 0.85vw, 1.875rem);
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.75vw, 2.75rem);
+  --text-3xl: clamp(2.25rem, 1.6rem + 3.2vw, 4rem);
+  --text-4xl: clamp(2.75rem, 1.5rem + 6.2vw, 6.5rem);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--color-signal);
+    color: var(--color-void);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  /* Headings carry the tight optical tracking the display face needs */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Reserve the scrollbar so pinned scroll sections never shift horizontally */
+  @media (min-width: 768px) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
+}
+
+@layer components {
+  /* Small uppercase mono label used to number and title every section */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-signal);
+  }
+
+  .rule {
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      var(--color-line-strong),
+      var(--color-line) 30%,
+      transparent
+    );
+  }
+
+  /* Content sits above the fixed WebGL canvas */
+  .layer {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/*
+ * Motion kill-switch. The journey degrades to a static, fully readable page:
+ * the canvas unmounts in JS, and anything CSS-driven stops here.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

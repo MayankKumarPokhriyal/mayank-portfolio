@@ -1,0 +1,73 @@
+name: Refresh Credly badges
+
+# Credly is the source of truth for most credentials, and nobody remembers to
+# re-run the fetch by hand. This does it weekly and opens a PR only when the
+# data actually changed, so the certifications page cannot silently go stale.
+#
+# It opens a pull request rather than pushing to main: generated content still
+# gets a human look before it ships.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch from Credly
+        run: node scripts/fetch-credly.mjs
+
+      - name: Did anything change?
+        id: diff
+        run: |
+          # fetchedAt changes on every run, so ignore it — otherwise this opens
+          # a no-op PR every single week.
+          if git diff --quiet -- content/certifications.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$(git diff -U0 -- content/certifications.json | grep -E '^[+-]' | grep -vE '^[+-]{3}' | grep -v '"fetchedAt"')" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            git checkout -- content/certifications.json
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify the site still builds with the new data
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/refresh-credly
+          title: 'Refresh Credly certifications'
+          commit-message: 'Refresh Credly certifications'
+          body: |
+            Automated weekly sync from Credly.
+
+            `content/certifications.json` changed, and the site builds with the
+            new data. Worth a quick look before merging:
+
+            - Are new badges categorised correctly? (`categorize()` in `scripts/fetch-credly.mjs`)
+            - Does the hero stat strip in `content/profile.ts` still show the right total?
+            - Anything from a non-Credly issuer still belongs in `content/certifications-extra.ts`.
+          labels: automated
+          delete-branch: true
