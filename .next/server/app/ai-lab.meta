@@ -1,0 +1,34 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/ai-lab/layout,_N_T_/ai-lab/page,_N_T_/ai-lab"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_index",
+    "/ai-lab/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 0,
+    "slots": {
+      "children": {
+        "hints": 64,
+        "slots": {
+          "children": {
+            "hints": 160,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/54473f4cc8199295e04d2a0243a87c84bf784f6d9004259bb56bea34212f7cb1/$/ai-lab",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/ai-lab/page"
+    },
+    "isFallback": false
+  }
+}

@@ -1,7 +1,7 @@
 {
   "source": "credly",
   "profileUrl": "https://www.credly.com/users/mayank-kumar-pokhriyal/badges",
-  "fetchedAt": "2026-07-31",
+  "fetchedAt": "2026-12-21",
   "total": 25,
   "badges": [
     {
@@ -258,10 +258,10 @@
       "skills": [
         "Application Programmer",
         "Cloud",
-        "cloud native applications",
         "Containers",
         "Hybrid Cloud",
-        "IaaS"
+        "IaaS",
+        "Kubernetes"
       ],
       "category": "Cloud & DevOps"
     },
@@ -300,8 +300,8 @@
         "Cloud",
         "Cloud Native",
         "Container",
-        "Developer",
-        "DevOps"
+        "DevOps",
+        "Developer"
       ],
       "category": "Cloud & DevOps"
     },
@@ -376,8 +376,8 @@
         "Computer Operator",
         "Initializing SDSF",
         "SDSF",
-        "SDSFAUX",
         "SDSF Server",
+        "SDSFAUX",
         "Systems Programmer"
       ],
       "category": "Enterprise Systems"
@@ -457,7 +457,7 @@
         "Applications Programmer",
         "Open Source",
         "Systems Programmer",
-        "z/OSMF"
+        "Zowe Application Framework"
       ],
       "category": "Enterprise Systems"
     },
@@ -475,8 +475,8 @@
         "Application Programmer",
         "Batch And Online Processing",
         "Computer Operator",
-        "Database Administrator",
         "Data Center Manager",
+        "Database Administrator",
         "Helpdesk Operator"
       ],
       "category": "Enterprise Systems"
